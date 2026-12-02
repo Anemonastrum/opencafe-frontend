@@ -1,5 +1,6 @@
 import {useEffect,useId,useRef,useState} from 'react';
 import toast from 'react-hot-toast';
+import {Link} from 'react-router-dom';
 import QRCode from 'qrcode';
 import {useCashier} from '../context/CashierContext';
 import {useAuth} from '../context/AuthContext';
@@ -40,6 +41,7 @@ export default function CashierCheckout({data,disabled=false,onRefresh}){
  try{issue=reviewPaymentHistory(data.history,id,auth.user.id).issue||issue;}catch(e){issue=e.message;}
  issue=saved?.verificationIssue||invalidEvidence||issue;
  const order=reviewed?.order||data.order;
+ useEffect(()=>{if(!issue&&data.order.status==='PENDING'&&order.status!=='PENDING')onRefresh();},[issue,order.status,data.order.status,onRefresh]);
  const payment=reviewed&&!issue
   ? (saved?history.payments.find(p=>p.requestId===saved.intent.requestId):history.payments.find(p=>['PENDING','PAID'].includes(p.status)))
   : null;
@@ -67,7 +69,7 @@ export default function CashierCheckout({data,disabled=false,onRefresh}){
   const controller=new AbortController();controllers.current.add(controller);
   try{
    const current=latest.current;
-   if(current.saved)await current.pos.verifyPayment(id,{signal:controller.signal,reconcile:current.saved.intent.method==='QRIS'});
+   if(current.saved){const history=await current.pos.verifyPayment(id,{signal:controller.signal,reconcile:current.saved.intent.method==='QRIS'});if(mounted.current&&history.order.status!==data.order.status)onRefresh();}
    else{
     let providerError;
     if(current.payment?.method==='QRIS')try{await cashierApi.reconcilePayment(id,current.payment.id,{signal:controller.signal});}catch(e){providerError=e;}
@@ -75,7 +77,7 @@ export default function CashierCheckout({data,disabled=false,onRefresh}){
     const fresh=await current.pos.readOrder(id,{signal:controller.signal});
     controller.signal.throwIfAborted();
     const review=reviewPaymentHistory(fresh.history,id,auth.user.id);
-    if(mounted.current){setSnapshot(fresh);setInvalidEvidence(review.issue);}
+    if(mounted.current){setSnapshot(fresh);setInvalidEvidence(review.issue);if(!review.issue&&fresh.order.status!==data.order.status)onRefresh();}
     if(providerError)throw providerError;
    }
   }catch(e){
@@ -111,7 +113,7 @@ export default function CashierCheckout({data,disabled=false,onRefresh}){
   guard.current=true;setBusy(true);setError('');
   try{
    const result=await pos.submitPayment(id);
-   if(mounted.current&&result.order.status==='COMPLETED')onRefresh();
+   if(mounted.current&&result.order.status!==data.order.status)onRefresh();
   }catch(e){report(e);}finally{guard.current=false;if(mounted.current){setBusy(false);setConfirmation(null);}}
  }
  function discard(){
@@ -129,6 +131,7 @@ export default function CashierCheckout({data,disabled=false,onRefresh}){
   }catch(e){report(e);}finally{guard.current=false;if(mounted.current){setBusy(false);setReceipt(null);}}
  }
  return <><Card title="Checkout"><div className="space-y-4"><FormError error={error}/>{issue&&<p role="alert">{issue}</p>}
+  {order.status==='CANCELLED'&&!issue&&<div className="space-y-3"><p role="status">Order cancelled. Create a new order from POS to continue.</p><Link to="/pos" className={secondary}>Create new order</Link></div>}
   {completion&&<><p role="status">Payment completion verified.</p><Money amounts={payment}/><div className="flex flex-wrap gap-3"><button className={secondary} disabled={busy} onClick={()=>setReceipt('generate')}>Generate and download receipt</button><button className={secondary} disabled={busy} onClick={()=>setReceipt('download')}>Download existing receipt</button></div></>}
   {payment&&<><p role="status">Server payment status: {payment.status}</p>{active&&<button type="button" ref={qrTrigger} className={secondary} onClick={()=>setQr({paymentId:payment.id,open:true})}>Show QR code</button>}</>}
   {saved&&!payment&&<p role="status">Saved payment: {state}. Do not create a replacement charge. Check payment history first.</p>}
@@ -138,9 +141,9 @@ export default function CashierCheckout({data,disabled=false,onRefresh}){
   {(active||(!saved&&!!issue)||(saved&&!['ready','rejected'].includes(state)))&&<button className={secondary} disabled={busy||['checking','submitting'].includes(state)} onClick={()=>checkStatus()}>Check payment status</button>}
   {active&&<p className="text-sm">{checks>=12?'Automatic checks stopped. Manual checks remain available.':`Automatic status checks every 10 seconds while visible (${checks}/12).`} No new charge is created by checking.</p>}
   {saved?.status==='uncertain'&&saved.retryAllowed&&<button className={primary} disabled={busy||retryBlocked} onClick={pay}>Retry identical payment</button>}
-  {saved&&!saved.verificationIssue&&['rejected','failed','expired'].includes(state)&&<button className={secondary} disabled={busy} onClick={discard}>Review new attempt</button>}
-  {!saved&&!payment&&<><Field label="Payment method">{fieldId=><select id={fieldId} className="form-select w-full" value={method} disabled={busy||blocked} onChange={e=>setMethod(e.target.value)}><option value="CASH">CASH</option><option value="QRIS">QRIS</option></select>}</Field>{method==='CASH'&&<Field label="Cash received" value={cash} inputMode="decimal" disabled={busy||blocked} onChange={e=>setCash(e.target.value)}/>}{amounts&&<Money amounts={amounts}/>}<FormError error={inputError}/><button className={primary} disabled={busy||blocked||!!inputError} onClick={review}>Review payment</button></>}
+  {order.status==='PENDING'&&saved&&!saved.verificationIssue&&['rejected','failed','expired'].includes(state)&&<button className={secondary} disabled={busy} onClick={discard}>Review new attempt</button>}
+  {order.status==='PENDING'&&!saved&&!payment&&<><Field label="Payment method">{fieldId=><select id={fieldId} className="form-select w-full" value={method} disabled={busy||blocked} onChange={e=>setMethod(e.target.value)}><option value="CASH">CASH</option><option value="QRIS">QRIS</option></select>}</Field>{method==='CASH'&&<Field label="Cash received" value={cash} inputMode="decimal" disabled={busy||blocked} onChange={e=>setCash(e.target.value)}/>}{amounts&&<Money amounts={amounts}/>}<FormError error={inputError}/><button className={primary} disabled={busy||blocked||!!inputError} onClick={review}>Review payment</button></>}
   {confirmation&&<ConfirmDialog title="Confirm payment?" confirmLabel="Confirm payment" busy={busy} onConfirm={pay} onClose={()=>{if(!busy){pos.discardPaymentIntent(id);setConfirmation(null);}}}><p>Order {order.orderNumber} · {confirmation.intent.method}. Confirm the captured total and tender before paying.</p><Money amounts={confirmation.amounts}/></ConfirmDialog>}
-  {receipt&&<ConfirmDialog title="Download private receipt?" confirmLabel="Download receipt" busy={busy} onConfirm={download} onClose={()=>setReceipt(null)}><p>Receipt includes cafe, cashier and transaction details. Download only to a trusted device and share only with authorized recipients.</p></ConfirmDialog>}
+  {receipt&&<ConfirmDialog title="Download private receipt?" confirmLabel="Download receipt" busy={busy} onConfirm={download} onClose={()=>setReceipt(null)}><p>Receipt includes cafe, customer, cashier and transaction details. Download only to a trusted device and share only with authorized recipients.</p></ConfirmDialog>}
  </div></Card>{active&&qr.open&&qr.paymentId===payment.id&&!confirmation&&<QrModal key={payment.id} payment={payment} order={order} trigger={qrTrigger} onClose={()=>setQr({paymentId:payment.id,open:false})}/>}</>;
 }

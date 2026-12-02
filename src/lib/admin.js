@@ -22,6 +22,7 @@ export function validateReportFilters({from,to,method,cashierId}) {
 export const validId=value=>/^[1-9]\d{0,9}$/.test(String(value))&&Number(value)<=2147483647;
 export const queryString=record=>new URLSearchParams(Object.entries(record).filter(([,v])=>v!==''&&v!==undefined&&v!==null)).toString();
 export const textError=(value,max,bytes=Infinity)=>typeof value!=='string'||!value.isWellFormed()||!value.trim()||[...value.trim()].length>max||new TextEncoder().encode(value.trim()).length>bytes?`Enter nonempty text up to ${max} characters.`:null;
+export const optionalSingleLineError=(value,max)=>value!=null&&(typeof value!=='string'||!value.isWellFormed()||/[\p{Cc}\u2028\u2029]/u.test(value)||[...value.trim()].length>max)?`Enter single-line text up to ${max} characters.`:null;
 export const usernameError=value=>typeof value!=='string'||! /^[A-Za-z0-9_.-]{1,100}$/.test(value)?'Username: 1–100 letters, digits, _, . or -.':null;
 export const passwordError=value=>typeof value!=='string'||!value.isWellFormed()||new TextEncoder().encode(value).length<8||new TextEncoder().encode(value).length>128?'Password must contain 8–128 UTF-8 bytes.':null;
 export const priceError=value=>!/^\d{1,10}(\.\d{1,2})?$/.test(String(value))?'Price: 0–9999999999.99, at most two decimals.':null;

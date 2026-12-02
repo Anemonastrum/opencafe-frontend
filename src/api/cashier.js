@@ -1,5 +1,5 @@
 import {apiRequest} from './client.js';
-import {queryString,textError} from '../lib/admin.js';
+import {queryString,textError,optionalSingleLineError} from '../lib/admin.js';
 import {fixedMoney,parseMoney} from '../lib/pos.js';
 const object=value=>value!==null&&typeof value==='object'&&!Array.isArray(value)&&[Object.prototype,null].includes(Object.getPrototypeOf(value));
 const allowed=(value,fields)=>{if(!object(value)||Object.keys(value).some(key=>!fields.includes(key)))throw Error('Invalid fields');return value;};
@@ -39,7 +39,7 @@ export function createCashierApi(request=apiRequest){
   listOrders:(q={},o)=>list('/api/orders',['page','limit','status','orderNumber'],{status:'ALL',...allowed(q,['page','limit','status','orderNumber'])},o),
   getOrder:(key,o)=>request(`/api/orders/${id(key)}`,options(o)),
   getPayments:(key,o)=>request(`/api/orders/${id(key)}/payments`,options(o)),
-  createOrder:(items,o)=>request('/api/orders',{...options(o),method:'POST',body:{items:validateItems(items)}}),
+  createOrder:(items,o={})=>{allowed(o,['signal','customerName']);const error=optionalSingleLineError(o.customerName,100);if(error)throw Error(error);const {customerName,...rest}=o;return request('/api/orders',{...options(rest),method:'POST',body:{items:validateItems(items),...(Object.hasOwn(o,'customerName')?{customerName:customerName?.trim()||null}:{})}});},
   updateOrder:(key,items,o)=>request(`/api/orders/${id(key)}`,{...options(o),method:'PUT',body:{items:validateItems(items)}}),
   cancelOrder:(key,o)=>request(`/api/orders/${id(key)}/cancel`,{...options(o),method:'POST'}),
   createPayment:(key,body,o)=>request(`/api/orders/${id(key)}/payments`,{...options(o),method:'POST',body:validatePayment(body)}),
