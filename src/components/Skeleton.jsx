@@ -1,6 +1,6 @@
 export function LayoutSkeleton(){
  return <div data-layout-skeleton className="flex h-dvh overflow-hidden">
-  <aside aria-hidden="true" className="hidden lg:flex flex-col w-64 shrink-0 h-dvh overflow-hidden bg-white dark:bg-gray-800 p-4 rounded-r-2xl shadow-sm">
+  <aside aria-hidden="true" className="hidden lg:flex flex-col w-64 shrink-0 h-dvh overflow-hidden bg-sidebar-light dark:bg-sidebar-dark p-4 rounded-r-2xl shadow-sm">
    <div className="mb-12 mt-2 px-2"><Skeleton rows={1}/></div>
    <Skeleton rows={6}/>
    <div className="mt-auto border-t border-gray-100 dark:border-gray-700/60"><Skeleton rows={2}/></div>
@@ -14,7 +14,7 @@ export function LayoutSkeleton(){
    </header>
    <main className="grow px-4 sm:px-6 lg:px-8 py-8 w-full max-w-9xl mx-auto">
     <div aria-hidden="true" className="mb-8 space-y-3"><div data-skeleton className="h-4 w-28 rounded bg-gray-200 dark:bg-gray-700 motion-safe:animate-pulse"/><div data-skeleton className="h-8 w-48 rounded bg-gray-200 dark:bg-gray-700 motion-safe:animate-pulse"/></div>
-    <div className="rounded-xl bg-white dark:bg-gray-800 shadow-sm p-5"><Skeleton label="Loading session"/></div>
+    <div className="rounded-xl bg-card-light dark:bg-card-dark shadow-sm p-5"><Skeleton label="Loading session"/></div>
    </main>
   </div>
  </div>;

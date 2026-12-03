@@ -1,7 +1,54 @@
+/* Primary brand palette: default Blue light/dark shades shared by primary-* utilities.
+   Preset seeds live in src/utils/themePresets.js; keep these startup fallbacks in sync. */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=fallback');
 
 @import 'tailwindcss';
 @import './additional-styles/utility-patterns.css' layer(components);
+
+@theme {
+  --color-primary-50: #f2f6fe;
+  --color-primary-100: #d2e0fd;
+  --color-primary-200: #a5c2fb;
+  --color-primary-300: #6d9cf9;
+  --color-primary-400: #427ef7;
+  --color-primary-500: #1e66f5;
+  --color-primary-600: #1a5ad8;
+  --color-primary-700: #164db8;
+  --color-primary-800: #123f97;
+  --color-primary-900: #0c2861;
+  --color-primary-950: #071736;
+}
+
+:root.dark {
+  --color-primary-50: #f8fbff;
+  --color-primary-100: #e7f0fe;
+  --color-primary-200: #d0e1fd;
+  --color-primary-300: #b2cefc;
+  --color-primary-400: #9cc0fb;
+  --color-primary-500: #89b4fa;
+  --color-primary-600: #526c96;
+  --color-primary-700: #465c80;
+  --color-primary-800: #394c69;
+  --color-primary-900: #253144;
+  --color-primary-950: #151b26;
+}
+
+/* Surface backgrounds: edit light/dark pairs independently.
+   Sidebar and cards/sections use solid surfaces; page is outer canvas.
+   Header uses mobile colors below lg, desktop colors at lg and above;
+   existing /90 utilities retain translucent default header. */
+@theme {
+  --color-sidebar-light: var(--color-white);
+  --color-sidebar-dark: var(--color-gray-800);
+  --color-header-light: var(--color-white);
+  --color-header-dark: var(--color-gray-800);
+  --color-header-desktop-light: var(--color-gray-100);
+  --color-header-desktop-dark: var(--color-gray-900);
+  --color-card-light: var(--color-white);
+  --color-card-dark: var(--color-gray-800);
+  --color-page-light: var(--color-gray-100);
+  --color-page-dark: var(--color-gray-900);
+}
 
 @plugin "@tailwindcss/forms" {
   strategy: base;
@@ -13,20 +60,6 @@
 @theme {
   --shadow-sm: 0 1px 1px 0 rgb(0 0 0 / 0.05), 0 1px 2px 0 rgb(0 0 0 / 0.02);
 
-  
-
-  /* --color-violet-50: #f1eeff;
-  --color-violet-100: #e6e1ff;
-  --color-violet-200: #d2cbff;
-  --color-violet-300: #b7acff;
-  --color-violet-400: #9c8cff;
-  --color-violet-500: #8470ff;
-  --color-violet-600: #755ff8;
-  --color-violet-700: #5d47de;
-  --color-violet-800: #4634b1;
-  --color-violet-900: #2f227c;
-  --color-violet-950: #1c1357; */
-  
   /* --color-sky-50: #e3f3ff;
   --color-sky-100: #d1ecff;
   --color-sky-200: #b6e1ff;
@@ -50,18 +83,6 @@
   --color-gray-800: #1e1e2e;
   --color-gray-900: #181825;
   --color-gray-950: #030712;
-
---color-violet-50:  #f0fdf4;   /* Very light mint */
---color-violet-100: #d9fbe3;
---color-violet-200: #c2f4ce;
---color-violet-300: #a6e3a1;   /* Base color */
---color-violet-400: #89cf90;
---color-violet-500: #6dbd7f;
---color-violet-600: #56a56d;
---color-violet-700: #43825b;
---color-violet-800: #326348;
---color-violet-900: #234835;
---color-violet-950: #162d23; 
 
   --color-sky-50:  #fff9ec;   /* Very soft cream */
 --color-sky-100: #fff1d6;
@@ -183,9 +204,13 @@
 *::-webkit-scrollbar { display: none; }
 button:not(:disabled), select { cursor: pointer; }
 button:disabled { cursor: not-allowed; opacity: .5; }
-:focus-visible { outline: 2px solid var(--color-violet-500); outline-offset: 3px; }
-body { font-family: var(--font-inter); color: var(--color-gray-700); background: var(--color-gray-100); }
-.dark body { color: var(--color-gray-300); background: var(--color-gray-900); }
+/* Pastel presets need a darker checked surface for the white control mark. */
+:root[data-theme-preset] :is(.form-checkbox, .form-radio):checked { background-color: var(--color-primary-600); }
+:focus-visible { outline: 2px solid var(--color-primary-500); outline-offset: 3px; }
+:root[data-theme-preset] :focus-visible { outline-color: var(--color-primary-600); }
+:root.dark[data-theme-preset] :focus-visible { outline-color: var(--color-primary-300); }
+body { font-family: var(--font-inter); color: var(--color-gray-700); @apply bg-page-light; }
+.dark body { color: var(--color-gray-300); @apply bg-page-dark; }
 @media (width < 1024px) { .admin-sidebar[data-open="false"] { visibility: hidden; } }
 .ProseMirror {
   min-height: 150px;
