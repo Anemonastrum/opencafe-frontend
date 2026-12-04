@@ -1,6 +1,35 @@
-import {useState,useRef,useEffect} from 'react';
+import {useState,useRef,useEffect,useLayoutEffect} from 'react';
 import {Link} from 'react-router-dom';
 import {useAuth} from '../context/AuthContext';
 import toast from 'react-hot-toast';
 import {EllipsisHorizontalIcon} from '@heroicons/react/24/outline';
-export default function DropdownProfile(){const [open,setOpen]=useState(false),ref=useRef();const {user,logout}=useAuth();useEffect(()=>{const click=e=>{if(!ref.current?.contains(e.target))setOpen(false);};const key=e=>{if(e.key==='Escape')setOpen(false);};document.addEventListener('click',click);document.addEventListener('keydown',key);return()=>{document.removeEventListener('click',click);document.removeEventListener('keydown',key);};},[]);return <div ref={ref} className="relative" onKeyDown={e=>{if(e.key==='Escape'&&open){e.stopPropagation();setOpen(false);ref.current?.querySelector('button')?.focus();}}}><button type="button" aria-label="User menu" aria-expanded={open} aria-controls="profile-menu" className="shrink-0 rounded-md p-1 text-gray-500 hover:text-gray-700 dark:hover:text-gray-200 focus-visible:outline-2 focus-visible:outline-primary-500" onClick={()=>setOpen(!open)}><EllipsisHorizontalIcon aria-hidden="true" className="h-5 w-5"/></button>{open&&<div id="profile-menu" className="absolute right-0 bottom-full mb-3 w-48 z-50 bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-lg shadow-lg py-2"><p className="px-4 py-2 text-xs text-gray-500 border-b dark:border-gray-700">{user.username} · {user.role}</p><Link to="/profile" onClick={()=>setOpen(false)} className="block px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700">My profile</Link><Link to="/change-password" onClick={()=>setOpen(false)} className="block px-4 py-2 text-sm hover:bg-gray-100 dark:hover:bg-gray-700">Change password</Link><button type="button" className="px-4 py-2 text-sm text-red-600 w-full text-left" onClick={()=>logout().catch(e=>toast.error(e.message))}>Sign out</button></div>}</div>;}
+
+const action='flex w-full items-center px-3 py-1 text-left text-sm font-medium text-primary-700 hover:text-primary-800 dark:text-primary-300 dark:hover:text-primary-200';
+export default function DropdownProfile(){
+ const [open,setOpen]=useState(false),[present,setPresent]=useState(false),ref=useRef(),panel=useRef();
+ const {user,logout,generation}=useAuth();
+ useEffect(()=>{setOpen(false);setPresent(false);},[generation]);
+ useLayoutEffect(()=>{
+  if(open||!present)return;
+  let active=true;
+  Promise.allSettled(panel.current.getAnimations().map(animation=>animation.finished)).then(()=>{if(active)setPresent(false);});
+  return()=>{active=false;};
+ },[open,present]);
+ useEffect(()=>{
+  const click=e=>{if(!e.composedPath().includes(ref.current))setOpen(false);};
+  const key=e=>{if(e.key==='Escape'){setOpen(false);if(ref.current?.contains(document.activeElement))ref.current.querySelector('button').focus();}};
+  document.addEventListener('click',click);document.addEventListener('keydown',key);
+  return()=>{document.removeEventListener('click',click);document.removeEventListener('keydown',key);};
+ },[]);
+ return <div ref={ref} className="relative" onKeyDown={e=>{if(e.key==='Escape'&&open){e.stopPropagation();setOpen(false);ref.current?.querySelector('button')?.focus();}}}>
+  <button type="button" aria-label="User menu" aria-expanded={open} aria-controls="profile-menu" className="shrink-0 rounded-md p-1 text-gray-500 hover:text-gray-700 dark:hover:text-gray-200 focus-visible:outline-2 focus-visible:outline-primary-500" onClick={()=>{if(!open)setPresent(true);setOpen(!open);}}><EllipsisHorizontalIcon aria-hidden="true" className="h-5 w-5"/></button>
+  <div ref={panel} id="profile-menu" hidden={!present} inert={!open} aria-hidden={!open} data-open={open} className="profile-panel origin-bottom-right absolute right-0 bottom-full z-50 mb-1 w-48 min-w-44 max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg border border-gray-200 bg-white py-1.5 shadow-lg dark:border-gray-700/60 dark:bg-gray-800">
+   <div data-profile-identity className="mb-1 border-b border-gray-200 px-3 pt-0.5 pb-2 break-words dark:border-gray-700/60"><div className="font-medium text-gray-800 dark:text-gray-100">{user.username}</div><div className="text-xs italic text-gray-500 dark:text-gray-400">{user.role}</div></div>
+   <ul>
+    <li><Link to="/profile" onClick={()=>setOpen(false)} className={action}>My profile</Link></li>
+    <li><Link to="/change-password" onClick={()=>setOpen(false)} className={action}>Change password</Link></li>
+    <li><button type="button" className={action} onClick={()=>logout().catch(e=>toast.error(e.message))}>Sign out</button></li>
+   </ul>
+  </div>
+ </div>;
+}

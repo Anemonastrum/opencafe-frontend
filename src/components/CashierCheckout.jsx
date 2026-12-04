@@ -131,7 +131,7 @@ export default function CashierCheckout({data,disabled=false,onRefresh}){
   }catch(e){report(e);}finally{guard.current=false;if(mounted.current){setBusy(false);setReceipt(null);}}
  }
  return <><Card title="Checkout"><div className="space-y-4"><FormError error={error}/>{issue&&<p role="alert">{issue}</p>}
-  {order.status==='CANCELLED'&&!issue&&<div className="space-y-3"><p role="status">Order cancelled. Create a new order from POS to continue.</p><Link to="/pos" className={secondary}>Create new order</Link></div>}
+  {order.status==='CANCELLED'&&!issue&&<div className="space-y-3"><p role="status">Order cancelled. Create a new order from Point Of Sale to continue.</p><Link to="/pos" className={secondary}>Create new order</Link></div>}
   {completion&&<><p role="status">Payment completion verified.</p><Money amounts={payment}/><div className="flex flex-wrap gap-3"><button className={secondary} disabled={busy} onClick={()=>setReceipt('generate')}>Generate and download receipt</button><button className={secondary} disabled={busy} onClick={()=>setReceipt('download')}>Download existing receipt</button></div></>}
   {payment&&<><p role="status">Server payment status: {payment.status}</p>{active&&<button type="button" ref={qrTrigger} className={secondary} onClick={()=>setQr({paymentId:payment.id,open:true})}>Show QR code</button>}</>}
   {saved&&!payment&&<p role="status">Saved payment: {state}. Do not create a replacement charge. Check payment history first.</p>}

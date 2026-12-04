@@ -1,4 +1,4 @@
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {BellIcon,CheckIcon} from '@heroicons/react/24/outline';
 import toast from 'react-hot-toast';
 import {adminApi as api} from '../api/admin';
@@ -15,10 +15,16 @@ function NotificationText({notification:{type,data}}){
  return <p className="font-medium">New notification</p>;
 }
 export default function DropdownNotifications(){
- const {generation}=useAuth(),[open,setOpen]=useState(false),[page,setPage]=useState(1),[busy,setBusy]=useState(false),ref=useRef(),mutation=useRef();
+ const {generation}=useAuth(),[open,setOpen]=useState(false),[present,setPresent]=useState(false),[page,setPage]=useState(1),[busy,setBusy]=useState(false),ref=useRef(),panel=useRef(),mutation=useRef();
  const unread=useResource(signal=>api.getUnreadNotificationCount({signal}));
- const list=useResource(signal=>open?api.listNotifications({page,limit:10},{signal}):null,[open,page]);
- useEffect(()=>{setOpen(false);setPage(1);setBusy(false);return()=>mutation.current?.abort();},[generation]);
+ const list=useResource(signal=>present?api.listNotifications({page,limit:10},{signal}):null,[present,page]);
+ useEffect(()=>{setOpen(false);setPresent(false);setPage(1);setBusy(false);return()=>mutation.current?.abort();},[generation]);
+ useLayoutEffect(()=>{
+  if(open||!present)return;
+  let active=true;
+  Promise.allSettled(panel.current.getAnimations().map(animation=>animation.finished)).then(()=>{if(active)setPresent(false);});
+  return()=>{active=false;};
+ },[open,present]);
  useEffect(()=>{
   const outside=e=>{if(!e.composedPath().includes(ref.current))setOpen(false);};
   const escape=e=>{if(e.key==='Escape'){setOpen(false);if(ref.current?.contains(document.activeElement))ref.current.querySelector('button').focus();}};
@@ -38,14 +44,14 @@ export default function DropdownNotifications(){
   finally{if(mutation.current===controller){mutation.current=null;if(!controller.signal.aborted)setBusy(false);}}
  }
  const count=unread.data?.unreadCount;
- return <div ref={ref} className="relative">
-  <button type="button" aria-label="Notifications" aria-expanded={open} aria-controls="notifications-panel" onClick={()=>{if(!open){setPage(1);unread.reload();}setOpen(!open);}} className="relative flex h-9 w-9 items-center justify-center rounded-full text-gray-500 hover:bg-gray-200 dark:text-gray-400 dark:hover:bg-gray-700 focus-visible:outline-2 focus-visible:outline-primary-500"><BellIcon aria-hidden="true" className="h-6 w-6"/>{count>0&&<span data-unread-count aria-hidden="true" className="absolute -right-1 -top-1 rounded-full bg-primary-600 px-1 text-[10px] font-semibold text-white">{count>99?'99+':count}</span>}<span className="sr-only" aria-live="polite">{unread.error?'Unread count unavailable':count!=null?`${count} unread notifications`:''}</span></button>
-  {open&&<div id="notifications-panel" className="absolute right-0 top-full z-50 mt-3 w-80 max-w-[calc(100vw-2rem)] rounded-lg border border-gray-200 bg-white shadow-lg dark:border-gray-700 dark:bg-gray-800">
-   <div className="border-b border-gray-200 px-4 py-3 dark:border-gray-700"><h2 className="text-sm font-semibold">Notifications</h2><button type="button" disabled={busy||!count} onClick={()=>mark()} className="mt-2 text-xs text-primary-700 dark:text-primary-300">Mark all as read</button></div>
-   <div className="max-h-[60dvh] overflow-y-auto px-4 py-3 text-sm">
-    {unread.error&&<p className="mb-3 text-xs text-red-600 dark:text-red-400">Unread count unavailable. <button type="button" onClick={unread.reload} className="underline">Retry count</button></p>}
-    {list.loading?<Skeleton label="Loading notifications" rows={3}/>:list.error?<div role="alert"><p>{list.error.message}</p><button type="button" className={`${secondary} mt-3`} onClick={list.reload}>Retry</button></div>:list.data?.notifications.length?<><ul className="divide-y divide-gray-100 dark:divide-gray-700/60">{list.data.notifications.map(notification=><li key={notification.id} className={`py-3 ${notification.readAt?'text-gray-500 dark:text-gray-400':'text-gray-800 dark:text-gray-100'}`}><div className="flex items-start gap-2"><div className="min-w-0 flex-1 space-y-1 break-words"><NotificationText notification={notification}/><p className="text-xs text-gray-500 dark:text-gray-400"><time dateTime={notification.createdAt}>{dateTime(notification.createdAt)} WIB</time> · {notification.readAt?'Read':'Unread'}</p></div>{!notification.readAt&&<button type="button" disabled={busy} title="Mark as read" aria-label={`Mark notification ${notification.id} as read`} onClick={()=>mark(notification.id)} className="shrink-0 rounded-md p-2 text-primary-700 hover:bg-primary-100 dark:text-primary-300 dark:hover:bg-primary-500/10"><CheckIcon aria-hidden="true" className="h-5 w-5"/></button>}</div></li>)}</ul><Pagination page={page} total={list.data.total} limit={10} onChange={setPage}/></>:<div className="py-6 text-center"><p className="font-medium">No notifications yet</p><p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Notifications will appear here when available.</p></div>}
+ return <div ref={ref} className="relative inline-flex">
+  <button type="button" aria-label="Notifications" aria-expanded={open} aria-controls="notifications-panel" onClick={()=>{if(!open){setPresent(true);setPage(1);list.reload();unread.reload();}setOpen(!open);}} className="relative flex h-9 w-9 items-center justify-center rounded-full text-gray-500 hover:bg-gray-200 dark:text-gray-400 dark:hover:bg-gray-700 focus-visible:outline-2 focus-visible:outline-primary-500"><BellIcon aria-hidden="true" className="h-6 w-6"/>{count>0&&<span data-unread-count aria-hidden="true" className="absolute -right-1 -top-1 rounded-full bg-primary-600 px-1 text-[10px] font-semibold text-white">{count>99?'99+':count}</span>}<span className="sr-only" aria-live="polite">{unread.error?'Unread count unavailable':count!=null?`${count} unread notifications`:''}</span></button>
+  <div ref={panel} id="notifications-panel" hidden={!present} inert={!open} aria-hidden={!open} data-open={open} className="notification-panel origin-top-right absolute right-0 top-full z-50 mt-1 w-80 max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg border border-gray-200 bg-white py-1.5 shadow-lg dark:border-gray-700/60 dark:bg-gray-800">
+   <div className="flex items-center justify-between gap-3 px-4 pt-1.5 pb-2"><h2 className="text-xs font-semibold uppercase text-gray-500 dark:text-gray-400">Notifications</h2><button type="button" disabled={busy||!count} onClick={()=>mark()} className="text-xs text-primary-700 dark:text-primary-300 disabled:opacity-50">Mark all as read</button></div>
+   <div className="max-h-[60dvh] overflow-y-auto text-sm">
+    {unread.error&&<p className="mx-4 mb-3 text-xs text-red-600 dark:text-red-400">Unread count unavailable. <button type="button" onClick={unread.reload} className="underline">Retry count</button></p>}
+    {list.loading?<div className="px-4 py-2"><Skeleton label="Loading notifications" rows={3}/></div>:list.error?<div role="alert" className="px-4 py-2"><p>{list.error.message}</p><button type="button" className={`${secondary} mt-3`} onClick={list.reload}>Retry</button></div>:list.data?.notifications.length?<><ul>{list.data.notifications.map(notification=><li key={notification.id} className={`border-b border-gray-200 px-4 py-2 last:border-0 hover:bg-gray-50 dark:border-gray-700/60 dark:hover:bg-gray-700/20 ${notification.readAt?'text-gray-500 dark:text-gray-400':'text-gray-800 dark:text-gray-100'}`}><div className="flex items-start gap-2"><div className="min-w-0 flex-1 space-y-1 break-words"><NotificationText notification={notification}/><p className="mt-2 text-xs font-medium text-gray-500 dark:text-gray-400"><time dateTime={notification.createdAt}>{dateTime(notification.createdAt)} WIB</time> · {notification.readAt?'Read':'Unread'}</p></div>{!notification.readAt&&<button type="button" disabled={busy} title="Mark as read" aria-label={`Mark notification ${notification.id} as read`} onClick={()=>mark(notification.id)} className="shrink-0 rounded-md p-2 text-primary-700 hover:bg-primary-100 dark:text-primary-300 dark:hover:bg-primary-500/10"><CheckIcon aria-hidden="true" className="h-5 w-5"/></button>}</div></li>)}</ul><div className="px-4 pb-2"><Pagination page={page} total={list.data.total} limit={10} onChange={setPage}/></div></>:<div className="px-4 py-6 text-center"><p className="font-medium">No notifications yet</p><p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Notifications will appear here when available.</p></div>}
    </div>
-  </div>}
+  </div>
  </div>;
 }

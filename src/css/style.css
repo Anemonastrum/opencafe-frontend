@@ -54,6 +54,27 @@
   strategy: base;
 }
 
+/* Template dropdown motion; retain content until its exit fade ends. */
+.notification-panel, .profile-panel {
+  opacity: 0;
+  transform: translateY(0);
+  transition: opacity 200ms ease-out;
+}
+.notification-panel[data-open="true"], .profile-panel[data-open="true"] {
+  opacity: 1;
+  transition: opacity 200ms ease-out, transform 200ms ease-out;
+}
+@starting-style {
+  .notification-panel[data-open="true"], .profile-panel[data-open="true"] {
+    opacity: 0;
+    transform: translateY(-0.5rem);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .notification-panel, .profile-panel,
+  .notification-panel[data-open="true"], .profile-panel[data-open="true"] { transition: none; }
+}
+
 @custom-variant dark (&:is(.dark *));
 @custom-variant sidebar-expanded (&:is(.sidebar-expanded *));
 
