@@ -1,8 +1,9 @@
+import {useLanguage} from '../context/LanguageContext';
 import React from "react";
 import {SunIcon, MoonIcon} from "@heroicons/react/24/outline";
 import { useThemeProvider } from "../utils/ThemeContext";
 
-export default function ThemeToggle() {
+export default function ThemeToggle() {const {t}=useLanguage();
   const { currentTheme, changeCurrentTheme } = useThemeProvider();
 
   return (
@@ -21,7 +22,7 @@ export default function ThemeToggle() {
       >
         <SunIcon aria-hidden="true" className="h-6 w-6 dark:hidden text-gray-500/80 dark:text-gray-400/80" />
         <MoonIcon aria-hidden="true" className="h-6 w-6 hidden dark:block text-gray-500/80 dark:text-gray-400/80" />
-        <span className="sr-only">Switch to light / dark version</span>
+        <span className="sr-only">{t("Switch to light / dark version")}</span>
       </label>
     </div>
   );

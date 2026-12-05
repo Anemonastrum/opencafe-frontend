@@ -22,7 +22,9 @@ export function createClient({ http = axios.create(), lock = browserLock, onSess
       if (type.includes('application/json') && (data instanceof Blob || typeof data === 'string')) {
         try { data = JSON.parse(data instanceof Blob ? await data.text() : data); } catch { data = {}; }
       }
-      throw new ApiError(data?.message || `Request failed (${res.status})`, res.status, data?.code);
+      const error=new ApiError(data?.message || `Request failed (${res.status})`, res.status, data?.code);
+      error.serverMessage=typeof data?.message==='string';
+      throw error;
     }
     if (response === 'blob') return { blob: res.data instanceof Blob ? res.data : new Blob([res.data], { type }), type };
     return res.status === 204 ? null : res.data;

@@ -1,3 +1,4 @@
+import {useLanguage} from '../context/LanguageContext';
 import {useEffect,useId,useRef,useState} from 'react';
 import toast from 'react-hot-toast';
 import QRCode from 'qrcode';
@@ -9,10 +10,10 @@ import {paymentEstimate,reviewPaymentHistory,safeQrUrl} from '../lib/pos';
 import {dateTime,downloadBlob,printReceipt,formatMoney} from '../lib/admin';
 import {Card,Field,FormError,ConfirmDialog,Badge,primary,secondary} from './AdminUI';
 
-function Money({amounts}){
- return <dl className="space-y-2 text-sm">{[['Captured total','orderTotalAmount'],['Rounding adjustment','roundingAdjustment'],['Payable','amount'],['Cash received','cashReceived'],['Change','changeAmount']].filter(([,key])=>amounts[key]!=null).map(([label,key])=><div key={key} className="flex flex-wrap justify-between gap-3" data-testid={key==='changeAmount'?'payment-change':undefined}><dt>{label}</dt><dd className="font-medium">{formatMoney(amounts[key])}</dd></div>)}</dl>;
+function Money({amounts}){const {t}=useLanguage();
+ return <dl className="space-y-2 text-sm">{[['Captured total','orderTotalAmount'],['Rounding adjustment','roundingAdjustment'],['Payable','amount'],['Cash received','cashReceived'],['Change','changeAmount']].filter(([,key])=>amounts[key]!=null).map(([label,key])=><div key={key} className="flex flex-wrap justify-between gap-3" data-testid={key==='changeAmount'?'payment-change':undefined}><dt>{t(label)}</dt><dd className="font-medium">{t(formatMoney(amounts[key]))}</dd></div>)}</dl>;
 }
-function Qr({payment}){
+function Qr({payment}){const {t}=useLanguage();
  const url=safeQrUrl(payment.qrisQrUrl),[failed,setFailed]=useState(false),[local,setLocal]=useState(null);
  const payload=typeof payment.qrisPayload==='string'&&payment.qrisPayload.length<=10000?payment.qrisPayload:null;
  useEffect(()=>{setFailed(false);},[url]);
@@ -22,14 +23,14 @@ function Qr({payment}){
   return()=>{active=false;};
  },[url,payload,failed]);
  const source=(!failed&&url)||local;
- return <div className="space-y-3">{source?<img src={source} alt="QRIS payment code" referrerPolicy="no-referrer" className="w-full max-w-100 mx-auto h-auto bg-white rounded-lg" onError={()=>{setFailed(true);setLocal(null);}}/>:<p role="alert">No usable QR is available. Do not create another charge. Check status or ask an administrator to investigate.</p>}{payment.expiresAt&&<p className="text-sm">Provider expiry: {dateTime(payment.expiresAt)}. Time alone does not confirm expiry; only server status can release this attempt.</p>}</div>;
+ return <div className="space-y-3">{source?<img src={source} alt={t("QRIS payment code")} referrerPolicy="no-referrer" className="w-full max-w-100 mx-auto h-auto bg-white rounded-lg" onError={()=>{setFailed(true);setLocal(null);}}/>:<p role="alert">{t("No usable QR is available. Do not create another charge. Check status or ask an administrator to investigate.")}</p>}{payment.expiresAt&&<p className="text-sm">{t("Provider expiry:")} {t(dateTime(payment.expiresAt))}{t(". Time alone does not confirm expiry; only server status can release this attempt.")}</p>}</div>;
 }
-function QrModal({payment,order,onClose,trigger}){
+function QrModal({payment,order,onClose,trigger}){const {t}=useLanguage();
  const dialog=useRef(),title=useId();
  useEffect(()=>{const element=dialog.current; element.showModal();return()=>{element.close();if(trigger.current?.isConnected)trigger.current.focus();};},[]);
- return <dialog ref={dialog} aria-labelledby={title} onCancel={e=>{e.preventDefault();onClose();}} className="bg-card-light dark:bg-card-dark text-gray-800 dark:text-gray-100 rounded-xl shadow-xl p-5 sm:p-6 m-auto w-[calc(100%-2rem)] max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto backdrop:bg-gray-950/60"><div className="flex items-center justify-between gap-4 mb-4"><h2 id={title} className="text-lg font-semibold">QRIS payment</h2><button type="button" className={secondary} onClick={onClose}>Close QR code</button></div><p className="text-center text-sm mb-1">{order.orderNumber}</p><p className="text-center text-2xl font-semibold mb-4">{formatMoney(payment.amount)}</p><Qr payment={payment}/><p className="text-sm mt-4">Scan with a QRIS-supported app. Payment completes only after server verification.</p></dialog>;
+ return <dialog ref={dialog} aria-labelledby={title} onCancel={e=>{e.preventDefault();onClose();}} className="bg-card-light dark:bg-card-dark text-gray-800 dark:text-gray-100 rounded-xl shadow-xl p-5 sm:p-6 m-auto w-[calc(100%-2rem)] max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto backdrop:bg-gray-950/60"><div className="flex items-center justify-between gap-4 mb-4"><h2 id={title} className="text-lg font-semibold">{t("QRIS payment")}</h2><button type="button" className={secondary} onClick={onClose}>{t("Close QR code")}</button></div><p className="text-center text-sm mb-1">{order.orderNumber}</p><p className="text-center text-2xl font-semibold mb-4">{t(formatMoney(payment.amount))}</p><Qr payment={payment}/><p className="text-sm mt-4">{t("Scan with a QRIS-supported app. Payment completes only after server verification.")}</p></dialog>;
 }
-export default function CashierCheckout({data,disabled=false,onRefresh}){
+export default function CashierCheckout({data,disabled=false,onRefresh}){const {t,message,language}=useLanguage();
  const pos=useCashier(),auth=useAuth(),id=data.order.id,saved=pos.paymentIntents[id];
  const [method,setMethod]=useState('CASH'),[cash,setCash]=useState(''),[confirmation,setConfirmation]=useState(null),[receipt,setReceipt]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[snapshot,setSnapshot]=useState(null),[checks,setChecks]=useState(0),[invalidEvidence,setInvalidEvidence]=useState('');
  const [qr,setQr]=useState({paymentId:null,open:false}),qrTrigger=useRef();
@@ -61,7 +62,7 @@ export default function CashierCheckout({data,disabled=false,onRefresh}){
   },10000);
   return()=>{mounted.current=false;clearInterval(timer);for(const controller of controllers.current)controller.abort();controllers.current.clear();};
  },[id]);
- function report(e){if(mounted.current&&e.code!=='SESSION_CHANGED'&&e.name!=='AbortError'){setError(e.message);toast.error(e.message);}}
+ function report(e){if(mounted.current&&e.code!=='SESSION_CHANGED'&&e.name!=='AbortError'){setError(e);toast.error(message(e));}}
  async function checkStatus(automatic=false){
   if(guard.current)return;
   guard.current=true;setBusy(true);setError('');
@@ -126,29 +127,29 @@ export default function CashierCheckout({data,disabled=false,onRefresh}){
     const fresh=await pos.readOrder(id),review=reviewPaymentHistory(fresh.history,id,auth.user.id);
     if(review.issue||review.order.status!=='COMPLETED')throw Error(review.issue||'Receipt requires verified completion');
     if(!mounted.current)return null;
-    if(receipt==='generate'){await adminApi.generateReceipt(id);if(mounted.current)toast.success('Receipt generated or existing receipt retained.');}
+    if(receipt==='generate'){await adminApi.generateReceipt(id);if(mounted.current)toast.success(t('Receipt generated or existing receipt retained.'));}
     if(!mounted.current)return null;
     const blob=await adminApi.downloadReceipt(id);
     return mounted.current?blob:null;
    };
-   if(receipt==='print')await printReceipt(load);
+   if(receipt==='print')await printReceipt(load,{language,t});
    else{const blob=await load();if(blob)downloadBlob(blob,{filename:`order_${id}_receipt.pdf`,mime:'application/pdf'});}
   }catch(e){report(e);}finally{guard.current=false;if(mounted.current){setBusy(false);setReceipt(null);}}
  }
- return <><Card title="Checkout" className="[&>header]:flex-wrap" actions={payment&&<p role="status" className="ml-auto text-right text-sm">Server payment status: <Badge tone={completion?'good':'warn'}>{payment.status}</Badge></p>}><div className="space-y-4"><FormError error={error}/>{issue&&<p role="alert">{issue}</p>}
-  {order.status==='CANCELLED'&&!issue&&<div className="space-y-3"><p role="status">Order cancelled. Create a new order from Point Of Sale to continue.</p></div>}
-  {completion&&<><p role="status">Payment completion verified.</p><Money amounts={payment}/><div className="flex flex-wrap gap-3"><button className={primary} disabled={busy} onClick={()=>setReceipt('download')}>Download receipt</button><button className={secondary} disabled={busy} title="Generate if missing; existing receipt retained." onClick={()=>setReceipt('generate')}>Regenerate receipt</button><button className={secondary} disabled={busy} onClick={()=>setReceipt('print')}>Print receipt</button></div></>}
-  {payment&&<>{active&&<button type="button" ref={qrTrigger} className={secondary} onClick={()=>setQr({paymentId:payment.id,open:true})}>Show QR code</button>}</>}
-  {saved&&!payment&&<p role="status">Saved payment: {state}. Do not create a replacement charge. Check payment history first.</p>}
-  {saved?.error&&<FormError error={saved.error.message}/>}
-  {saved?.status==='ready'&&!confirmation&&<button className={secondary} disabled={busy} onClick={reviewSaved}>Review saved payment</button>}
-  {saved?.status==='ready'&&!confirmation&&<button className={secondary} disabled={busy} onClick={discard}>Discard unsent payment</button>}
-  {(active||(!saved&&!!issue)||(saved&&!['ready','rejected'].includes(state)))&&<button className={secondary} disabled={busy||['checking','submitting'].includes(state)} onClick={()=>checkStatus()}>Check payment status</button>}
-  {active&&<p className="text-sm">{checks>=12?'Automatic checks stopped. Manual checks remain available.':`Automatic status checks every 10 seconds while visible (${checks}/12).`} No new charge is created by checking.</p>}
-  {saved?.status==='uncertain'&&saved.retryAllowed&&<button className={primary} disabled={busy||retryBlocked} onClick={pay}>Retry identical payment</button>}
-  {order.status==='PENDING'&&saved&&!saved.verificationIssue&&['rejected','failed','expired'].includes(state)&&<button className={secondary} disabled={busy} onClick={discard}>Review new attempt</button>}
-  {order.status==='PENDING'&&!saved&&!payment&&<><Field label="Payment method">{fieldId=><select id={fieldId} className="form-select w-full" value={method} disabled={busy||blocked} onChange={e=>setMethod(e.target.value)}><option value="CASH">CASH</option><option value="QRIS">QRIS</option></select>}</Field>{method==='CASH'&&<Field label="Cash received" value={cash} inputMode="decimal" disabled={busy||blocked} onChange={e=>setCash(e.target.value)}/>}{amounts&&<Money amounts={amounts}/>}<FormError error={inputError}/><button className={primary} disabled={busy||blocked||!!inputError} onClick={review}>Review payment</button></>}
-  {confirmation&&<ConfirmDialog title="Confirm payment?" confirmLabel="Confirm payment" busy={busy} onConfirm={pay} onClose={()=>{if(!busy){pos.discardPaymentIntent(id);setConfirmation(null);}}}><p>Order {order.orderNumber} · {confirmation.intent.method}. Confirm the captured total and tender before paying.</p><Money amounts={confirmation.amounts}/></ConfirmDialog>}
-  {receipt&&<ConfirmDialog title={receipt==='print'?'Print private receipt?':'Download private receipt?'} confirmLabel={receipt==='print'?'Print receipt':'Download receipt'} busy={busy} onConfirm={download} onClose={()=>setReceipt(null)}><p>Receipt includes cafe, customer, cashier and transaction details. Use only a trusted device or printer and share only with authorized recipients.</p></ConfirmDialog>}
+ return <><Card title={t("Checkout")} className="[&>header]:flex-wrap" actions={payment&&<p role="status" className="ml-auto text-right text-sm">{t("Server payment status:")} <Badge tone={completion?'good':'warn'}>{t(payment.status)}</Badge></p>}><div className="space-y-4"><FormError error={error}/>{issue&&<p role="alert">{message(issue)}</p>}
+  {order.status==='CANCELLED'&&!issue&&<div className="space-y-3"><p role="status">{t("Order cancelled. Create a new order from Point Of Sale to continue.")}</p></div>}
+  {completion&&<><p role="status">{t("Payment completion verified.")}</p><Money amounts={payment}/><div className="flex flex-wrap gap-3"><button className={primary} disabled={busy} onClick={()=>setReceipt('download')}>{t("Download receipt")}</button><button className={secondary} disabled={busy} title={t("Generate if missing; existing receipt retained.")} onClick={()=>setReceipt('generate')}>{t("Regenerate receipt")}</button><button className={secondary} disabled={busy} onClick={()=>setReceipt('print')}>{t("Print receipt")}</button></div></>}
+  {payment&&<>{active&&<button type="button" ref={qrTrigger} className={secondary} onClick={()=>setQr({paymentId:payment.id,open:true})}>{t("Show QR code")}</button>}</>}
+  {saved&&!payment&&<p role="status">{t("Saved payment:")} {t(state)}{t(". Do not create a replacement charge. Check payment history first.")}</p>}
+  {saved?.error&&<FormError error={saved.error}/>}
+  {saved?.status==='ready'&&!confirmation&&<button className={secondary} disabled={busy} onClick={reviewSaved}>{t("Review saved payment")}</button>}
+  {saved?.status==='ready'&&!confirmation&&<button className={secondary} disabled={busy} onClick={discard}>{t("Discard unsent payment")}</button>}
+  {(active||(!saved&&!!issue)||(saved&&!['ready','rejected'].includes(state)))&&<button className={secondary} disabled={busy||['checking','submitting'].includes(state)} onClick={()=>checkStatus()}>{t("Check payment status")}</button>}
+  {active&&<p className="text-sm">{checks>=12?t("Automatic checks stopped. Manual checks remain available."):t('Automatic status checks every 10 seconds while visible ({checks}/12).',{checks})} {t("No new charge is created by checking.")}</p>}
+  {saved?.status==='uncertain'&&saved.retryAllowed&&<button className={primary} disabled={busy||retryBlocked} onClick={pay}>{t("Retry identical payment")}</button>}
+  {order.status==='PENDING'&&saved&&!saved.verificationIssue&&['rejected','failed','expired'].includes(state)&&<button className={secondary} disabled={busy} onClick={discard}>{t("Review new attempt")}</button>}
+  {order.status==='PENDING'&&!saved&&!payment&&<><Field label={t("Payment method")}>{fieldId=><select id={fieldId} className="form-select w-full" value={method} disabled={busy||blocked} onChange={e=>setMethod(e.target.value)}><option value="CASH">{t("CASH")}</option><option value="QRIS">QRIS</option></select>}</Field>{method==='CASH'&&<Field label={t("Cash received")} value={cash} inputMode="decimal" disabled={busy||blocked} onChange={e=>setCash(e.target.value)}/>}{amounts&&<Money amounts={amounts}/>}<FormError error={inputError}/><button className={primary} disabled={busy||blocked||!!inputError} onClick={review}>{t("Review payment")}</button></>}
+  {confirmation&&<ConfirmDialog title={t("Confirm payment?")} confirmLabel={t("Confirm payment")} busy={busy} onConfirm={pay} onClose={()=>{if(!busy){pos.discardPaymentIntent(id);setConfirmation(null);}}}><p>{t("Order")} {order.orderNumber} · {t(confirmation.intent.method)}{t(". Confirm the captured total and tender before paying.")}</p><Money amounts={confirmation.amounts}/></ConfirmDialog>}
+  {receipt&&<ConfirmDialog title={receipt==='print'?t("Print private receipt?"):t("Download private receipt?")} confirmLabel={receipt==='print'?t("Print receipt"):t("Download receipt")} busy={busy} onConfirm={download} onClose={()=>setReceipt(null)}><p>{t("Receipt includes cafe, customer, cashier and transaction details. Use only a trusted device or printer and share only with authorized recipients.")}</p></ConfirmDialog>}
  </div></Card>{active&&qr.open&&qr.paymentId===payment.id&&!confirmation&&<QrModal key={payment.id} payment={payment} order={order} trigger={qrTrigger} onClose={()=>setQr({paymentId:payment.id,open:false})}/>}</>;
 }

@@ -41,12 +41,17 @@ export async function loadPages(load,{signal}={}) {
  }
 }
 export function changedFields(original,draft) {return Object.fromEntries(Object.entries(draft).filter(([k,v])=>original[k]!==v));}
-export async function printReceipt(load) {
+export async function printReceipt(load,{language='en',t=key=>key}={}) {
  const popup=window.open('','_blank');
  if(!popup)throw Error('Allow pop-ups to print the receipt.');
  popup.opener=null;
  popup.document.write('<!doctype html><html lang="en"><title>Print receipt</title><style>body{margin:0;font:16px system-ui}header{padding:12px;display:flex;gap:12px;align-items:center}button{padding:8px 16px}iframe{display:block;width:100%;height:calc(100dvh - 64px);border:0}</style><header><button disabled>Print receipt</button><span>Preparing receipt…</span></header><iframe title="Receipt PDF"></iframe></html>');
  popup.document.close();
+ popup.document.documentElement.lang=language;
+ popup.document.title=t('Print receipt');
+ popup.document.querySelector('button').textContent=t('Print receipt');
+ popup.document.querySelector('span').textContent=t('Preparing receipt…');
+ popup.document.querySelector('iframe').title=t('Receipt PDF');
  try{
   const data=await load();
   if(!data){popup.close();return;}
@@ -55,7 +60,7 @@ export async function printReceipt(load) {
   const url=popup.URL.createObjectURL(data.blob),frame=popup.document.querySelector('iframe'),button=popup.document.querySelector('button');
   popup.addEventListener('pagehide',()=>popup.URL.revokeObjectURL(url),{once:true});
   button.onclick=()=>{frame.contentWindow.focus();frame.contentWindow.print();};
-  frame.onload=()=>{button.disabled=false;popup.document.querySelector('span').textContent='Use Print receipt or the PDF viewer’s print control.';button.click();};
+  frame.onload=()=>{button.disabled=false;popup.document.querySelector('span').textContent=t('Use Print receipt or the PDF viewer’s print control.');button.click();};
   frame.src=url;
  }catch(e){popup.close();throw e;}
 }

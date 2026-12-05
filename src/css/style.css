@@ -55,24 +55,24 @@
 }
 
 /* Template dropdown motion; retain content until its exit fade ends. */
-.notification-panel, .profile-panel {
+.notification-panel, .profile-panel, .language-panel {
   opacity: 0;
   transform: translateY(0);
   transition: opacity 200ms ease-out;
 }
-.notification-panel[data-open="true"], .profile-panel[data-open="true"] {
+.notification-panel[data-open="true"], .profile-panel[data-open="true"], .language-panel[data-open="true"] {
   opacity: 1;
   transition: opacity 200ms ease-out, transform 200ms ease-out;
 }
 @starting-style {
-  .notification-panel[data-open="true"], .profile-panel[data-open="true"] {
+  .notification-panel[data-open="true"], .profile-panel[data-open="true"], .language-panel[data-open="true"] {
     opacity: 0;
     transform: translateY(-0.5rem);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .notification-panel, .profile-panel,
-  .notification-panel[data-open="true"], .profile-panel[data-open="true"] { transition: none; }
+  .notification-panel, .profile-panel, .language-panel,
+  .notification-panel[data-open="true"], .profile-panel[data-open="true"], .language-panel[data-open="true"] { transition: none; }
 }
 
 @custom-variant dark (&:is(.dark *));
@@ -219,6 +219,22 @@
     border-color: var(--color-gray-200, currentColor);
   }
 }
+
+/* Reuse dashboard surfaces; CSS variables also update already-visible toast icons. */
+#_rht_toaster .dashboard-toast {
+  @apply bg-card-light dark:bg-card-dark text-gray-800 dark:text-gray-100 border border-gray-200 dark:border-gray-700/60 rounded-xl shadow-sm text-sm;
+  --toast-surface: var(--color-card-light);
+  --toast-accent: var(--color-primary-600);
+  --toast-error: var(--color-red-600);
+  padding: 12px 16px;
+  max-width: min(350px, calc(100vw - 32px));
+}
+.dark #_rht_toaster .dashboard-toast {
+  --toast-surface: var(--color-card-dark);
+  --toast-accent: var(--color-primary-300);
+  --toast-error: var(--color-red-400);
+}
+#_rht_toaster .dashboard-toast [role="status"] { min-width: 0; overflow-wrap: anywhere; }
 
 /* Keep scroll available without visible tracks or thumbs. */
 * { scrollbar-width: none; }

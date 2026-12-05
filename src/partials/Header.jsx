@@ -1,8 +1,10 @@
+import {useLanguage} from '../context/LanguageContext';
 import React from "react";
+import LanguageSwitcher from '../components/LanguageSwitcher';
 import ThemeToggle from "../components/ThemeToggle";
 import DropdownNotifications from "../components/DropdownNotifications";
 
-function Header({ sidebarOpen, setSidebarOpen, variant = "default" }) {
+function Header({ sidebarOpen, setSidebarOpen, variant = "default" }) {const {t}=useLanguage();
 
   return (
     <header
@@ -34,7 +36,7 @@ function Header({ sidebarOpen, setSidebarOpen, variant = "default" }) {
                 setSidebarOpen(!sidebarOpen);
               }}
             >
-              <span className="sr-only">Open sidebar</span>
+              <span className="sr-only">{t("Open sidebar")}</span>
               <svg
                 className="w-6 h-6 fill-current"
                 viewBox="0 0 24 24"
@@ -49,7 +51,7 @@ function Header({ sidebarOpen, setSidebarOpen, variant = "default" }) {
 
           {/* Header: Right side */}
           <div className="flex items-center space-x-3">
-            <ThemeToggle />
+            <LanguageSwitcher /><ThemeToggle />
             <DropdownNotifications />
 
           </div>
