@@ -32,7 +32,7 @@ function QrModal({payment,order,onClose,trigger}){const {t}=useLanguage();
 }
 export default function CashierCheckout({data,disabled=false,onRefresh}){const {t,message,language}=useLanguage();
  const pos=useCashier(),auth=useAuth(),id=data.order.id,saved=pos.paymentIntents[id];
- const [method,setMethod]=useState('CASH'),[cash,setCash]=useState(''),[confirmation,setConfirmation]=useState(null),[receipt,setReceipt]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[snapshot,setSnapshot]=useState(null),[checks,setChecks]=useState(0),[invalidEvidence,setInvalidEvidence]=useState('');
+ const [method,setMethod]=useState('CASH'),[cash,setCash]=useState(''),[confirmation,setConfirmation]=useState(null),[receipt,setReceipt]=useState(null),[busy,setBusy]=useState(false),[error,setError]=useState(''),[snapshot,setSnapshot]=useState(null),[invalidEvidence,setInvalidEvidence]=useState('');
  const [qr,setQr]=useState({paymentId:null,open:false}),qrTrigger=useRef();
  const guard=useRef(false),mounted=useRef(true),controllers=useRef(new Set()),latest=useRef(null),budget=useRef(0);
  const history=saved?.history||snapshot?.history||data.history;
@@ -58,7 +58,7 @@ export default function CashierCheckout({data,disabled=false,onRefresh}){const {
   mounted.current=true;
   const timer=setInterval(()=>{
    if(document.visibilityState!=='visible'||!latest.current.active||guard.current||budget.current>=12)return;
-   budget.current++;setChecks(budget.current);checkStatus(true);
+   budget.current++;checkStatus(true);
   },10000);
   return()=>{mounted.current=false;clearInterval(timer);for(const controller of controllers.current)controller.abort();controllers.current.clear();};
  },[id]);
@@ -145,7 +145,6 @@ export default function CashierCheckout({data,disabled=false,onRefresh}){const {
   {saved?.status==='ready'&&!confirmation&&<button className={secondary} disabled={busy} onClick={reviewSaved}>{t("Review saved payment")}</button>}
   {saved?.status==='ready'&&!confirmation&&<button className={secondary} disabled={busy} onClick={discard}>{t("Discard unsent payment")}</button>}
   {(active||(!saved&&!!issue)||(saved&&!['ready','rejected'].includes(state)))&&<button className={secondary} disabled={busy||['checking','submitting'].includes(state)} onClick={()=>checkStatus()}>{t("Check payment status")}</button>}
-  {active&&<p className="text-sm">{checks>=12?t("Automatic checks stopped. Manual checks remain available."):t('Automatic status checks every 10 seconds while visible ({checks}/12).',{checks})} {t("No new charge is created by checking.")}</p>}
   {saved?.status==='uncertain'&&saved.retryAllowed&&<button className={primary} disabled={busy||retryBlocked} onClick={pay}>{t("Retry identical payment")}</button>}
   {order.status==='PENDING'&&saved&&!saved.verificationIssue&&['rejected','failed','expired'].includes(state)&&<button className={secondary} disabled={busy} onClick={discard}>{t("Review new attempt")}</button>}
   {order.status==='PENDING'&&!saved&&!payment&&<><Field label={t("Payment method")}>{fieldId=><select id={fieldId} className="form-select w-full" value={method} disabled={busy||blocked} onChange={e=>setMethod(e.target.value)}><option value="CASH">{t("CASH")}</option><option value="QRIS">QRIS</option></select>}</Field>{method==='CASH'&&<Field label={t("Cash received")} value={cash} inputMode="decimal" disabled={busy||blocked} onChange={e=>setCash(e.target.value)}/>}{amounts&&<Money amounts={amounts}/>}<FormError error={inputError}/><button className={primary} disabled={busy||blocked||!!inputError} onClick={review}>{t("Review payment")}</button></>}

@@ -289,6 +289,8 @@ export const translations = {
  "Pagination": "Paginasi",
  "Paid at": "Dibayar pada",
  "Paid orders": "Pesanan dibayar",
+ "Show password": "Tampilkan kata sandi",
+ "Hide password": "Sembunyikan kata sandi",
  "Password": "Kata sandi",
  "Password changed. Sign in again.": "Kata sandi diubah. Masuk kembali.",
  "Password details": "Detail kata sandi",
