@@ -41,6 +41,24 @@ export async function loadPages(load,{signal}={}) {
  }
 }
 export function changedFields(original,draft) {return Object.fromEntries(Object.entries(draft).filter(([k,v])=>original[k]!==v));}
+export async function printReceipt(load) {
+ const popup=window.open('','_blank');
+ if(!popup)throw Error('Allow pop-ups to print the receipt.');
+ popup.opener=null;
+ popup.document.write('<!doctype html><html lang="en"><title>Print receipt</title><style>body{margin:0;font:16px system-ui}header{padding:12px;display:flex;gap:12px;align-items:center}button{padding:8px 16px}iframe{display:block;width:100%;height:calc(100dvh - 64px);border:0}</style><header><button disabled>Print receipt</button><span>Preparing receipt…</span></header><iframe title="Receipt PDF"></iframe></html>');
+ popup.document.close();
+ try{
+  const data=await load();
+  if(!data){popup.close();return;}
+  if(data.type.split(';')[0].trim().toLowerCase()!=='application/pdf')throw Error('Download unavailable. Please retry.');
+  if(popup.closed)return;
+  const url=popup.URL.createObjectURL(data.blob),frame=popup.document.querySelector('iframe'),button=popup.document.querySelector('button');
+  popup.addEventListener('pagehide',()=>popup.URL.revokeObjectURL(url),{once:true});
+  button.onclick=()=>{frame.contentWindow.focus();frame.contentWindow.print();};
+  frame.onload=()=>{button.disabled=false;popup.document.querySelector('span').textContent='Use Print receipt or the PDF viewer’s print control.';button.click();};
+  frame.src=url;
+ }catch(e){popup.close();throw e;}
+}
 export function downloadBlob({blob,type},{filename,mime}) {
  if(!type.toLowerCase().startsWith(mime))throw Error('Download unavailable. Please retry.');
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
