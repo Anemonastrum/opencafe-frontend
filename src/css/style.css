@@ -54,6 +54,38 @@
   strategy: base;
 }
 
+/* Native modal sections: keep title/actions visible, scroll content only. */
+.modal {
+  max-height: calc(100dvh - 2rem);
+  padding: 0;
+  overflow: hidden;
+}
+.modal[open], .modal-form {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+.modal-header, .modal-footer {
+  @apply border-gray-100 dark:border-gray-700/60;
+  flex-shrink: 0;
+  padding: 1rem 1.25rem;
+}
+.modal-header { border-bottom-width: 1px; }
+.modal-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  border-top-width: 1px;
+}
+.modal-content {
+  min-height: 0;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+  padding: 1.25rem;
+}
+
 /* Template dropdown motion; retain content until its exit fade ends. */
 .notification-panel, .profile-panel, .language-panel {
   opacity: 0;

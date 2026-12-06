@@ -28,7 +28,7 @@ function Qr({payment}){const {t}=useLanguage();
 function QrModal({payment,order,onClose,trigger}){const {t}=useLanguage();
  const dialog=useRef(),title=useId();
  useEffect(()=>{const element=dialog.current; element.showModal();return()=>{element.close();if(trigger.current?.isConnected)trigger.current.focus();};},[]);
- return <dialog ref={dialog} aria-labelledby={title} onCancel={e=>{e.preventDefault();onClose();}} className="bg-card-light dark:bg-card-dark text-gray-800 dark:text-gray-100 rounded-xl shadow-xl p-5 sm:p-6 m-auto w-[calc(100%-2rem)] max-w-lg max-h-[calc(100dvh-2rem)] overflow-y-auto backdrop:bg-gray-950/60"><div className="flex items-center justify-between gap-4 mb-4"><h2 id={title} className="text-lg font-semibold">{t("QRIS payment")}</h2><button type="button" className={secondary} onClick={onClose}>{t("Close QR code")}</button></div><p className="text-center text-sm mb-1">{order.orderNumber}</p><p className="text-center text-2xl font-semibold mb-4">{t(formatMoney(payment.amount))}</p><Qr payment={payment}/><p className="text-sm mt-4">{t("Scan with a QRIS-supported app. Payment completes only after server verification.")}</p></dialog>;
+ return <dialog ref={dialog} aria-labelledby={title} onCancel={e=>{e.preventDefault();onClose();}} className="modal bg-card-light dark:bg-card-dark text-gray-800 dark:text-gray-100 rounded-xl shadow-xl m-auto w-[calc(100%-2rem)] max-w-lg backdrop:bg-gray-950/60"><header className="modal-header"><h2 id={title} className="text-lg font-semibold">{t("QRIS payment")}</h2></header><div className="modal-content"><p className="text-center text-sm mb-1">{order.orderNumber}</p><p className="text-center text-2xl font-semibold mb-4">{t(formatMoney(payment.amount))}</p><Qr payment={payment}/><p className="text-sm mt-4">{t("Scan with a QRIS-supported app. Payment completes only after server verification.")}</p></div><footer className="modal-footer"><button type="button" className={secondary} onClick={onClose}>{t("Close QR code")}</button></footer></dialog>;
 }
 export default function CashierCheckout({data,disabled=false,onRefresh}){const {t,message,language}=useLanguage();
  const pos=useCashier(),auth=useAuth(),id=data.order.id,saved=pos.paymentIntents[id];
@@ -62,7 +62,7 @@ export default function CashierCheckout({data,disabled=false,onRefresh}){const {
   },10000);
   return()=>{mounted.current=false;clearInterval(timer);for(const controller of controllers.current)controller.abort();controllers.current.clear();};
  },[id]);
- function report(e){if(mounted.current&&e.code!=='SESSION_CHANGED'&&e.name!=='AbortError'){setError(e);toast.error(message(e));}}
+ function report(e,notify=true){if(mounted.current&&e.code!=='SESSION_CHANGED'&&e.name!=='AbortError'){setError(e);if(notify)toast.error(message(e));}}
  async function checkStatus(automatic=false){
   if(guard.current)return;
   guard.current=true;setBusy(true);setError('');
@@ -134,7 +134,7 @@ export default function CashierCheckout({data,disabled=false,onRefresh}){const {
    };
    if(receipt==='print')await printReceipt(load,{language,t});
    else{const blob=await load();if(blob)downloadBlob(blob,{filename:`order_${id}_receipt.pdf`,mime:'application/pdf'});}
-  }catch(e){report(e);}finally{guard.current=false;if(mounted.current){setBusy(false);setReceipt(null);}}
+  }catch(e){report(e,false);}finally{guard.current=false;if(mounted.current){setBusy(false);setReceipt(null);}}
  }
  return <><Card title={t("Checkout")} className="[&>header]:flex-wrap" actions={payment&&<p role="status" className="ml-auto text-right text-sm">{t("Server payment status:")} <Badge tone={completion?'good':'warn'}>{t(payment.status)}</Badge></p>}><div className="space-y-4"><FormError error={error}/>{issue&&<p role="alert">{message(issue)}</p>}
   {order.status==='CANCELLED'&&!issue&&<div className="space-y-3"><p role="status">{t("Order cancelled. Create a new order from Point Of Sale to continue.")}</p></div>}
