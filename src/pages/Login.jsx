@@ -8,6 +8,8 @@ import LanguageSwitcher from '../components/LanguageSwitcher';
 import ThemeToggle from '../components/ThemeToggle';
 import {primary} from '../components/AdminUI';
 import toast from 'react-hot-toast';
+// Photo: https://images.unsplash.com/photo-1445116572660-236099ec97a0 — https://unsplash.com/license
+import cafeBackground from '../assets/login-cafe.jpg';
 export default function Login(){
  const {t,message}=useLanguage(),{user,login}=useAuth();
  const [busy,setBusy]=useState(false),[showPassword,setShowPassword]=useState(false),[cafe,setCafe]=useState(null),[failedLogo,setFailedLogo]=useState(null);
@@ -22,7 +24,7 @@ export default function Login(){
   return()=>controller.abort();
  },[]);
  if(user)return <Navigate to={workspaceFor(user)} replace/>;
- async function submit(e){e.preventDefault();if(busy)return;const f=new FormData(e.currentTarget);setBusy(true);try{await login(f.get('username'),f.get('password'));}catch(e){toast.error(message(e));}finally{setBusy(false);}}
+ async function submit(e){e.preventDefault();if(busy)return;const f=new FormData(e.currentTarget);setBusy(true);try{await login(f.get('username'),f.get('password'));toast.success(t('Signed in successfully.'));}catch(e){toast.error(message(e));}finally{setBusy(false);}}
  return <main className="min-h-dvh bg-page-light dark:bg-page-dark px-6 sm:px-10 lg:px-16 py-6">
   <div className="mx-auto flex min-h-[calc(100dvh-3rem)] w-full max-w-6xl flex-col">
    <header className="flex items-center justify-between gap-4">
@@ -36,12 +38,18 @@ export default function Login(){
    </header>
    <div className="flex flex-1 items-center py-8 sm:py-12">
     <section aria-label={t('Sign in')} className="grid w-full md:grid-cols-2 bg-card-light dark:bg-card-dark rounded-xl shadow-sm overflow-hidden">
-     <aside aria-label={t('Welcome')} className="hidden md:flex flex-col justify-center bg-primary-50 dark:bg-primary-500/10 p-8 lg:p-12">
-      <span aria-hidden="true" className="flex h-16 w-16 items-center justify-center rounded-full bg-primary-100 dark:bg-primary-500/20 text-primary-700 dark:text-primary-300 text-3xl font-bold mb-6">C</span>
-      <h2 className="text-2xl lg:text-3xl font-bold text-gray-800 dark:text-gray-100">{t('Your cafe, connected.')}</h2>
-      <p className="mt-3 text-sm text-gray-600 dark:text-gray-400 max-w-md">{t('One workspace for your cafe team. Sign in with your admin or cashier account.')}</p>
+     <aside aria-label={t('Welcome')} className="relative hidden md:flex min-h-[32rem] items-center justify-center bg-gray-900">
+      <img src={cafeBackground} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full object-cover"/>
+      <div aria-hidden="true" className="absolute inset-0 bg-black/60"/>
+      <div className="relative flex h-40 w-40 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white shadow-sm">
+       {cafe?.logoUrl&&failedLogo!==cafe.logoUrl?<img src={cafe.logoUrl} alt={t('Cafe logo')} className="h-full w-full object-cover" onError={()=>setFailedLogo(cafe.logoUrl)}/>:<span data-login-panel-logo-fallback aria-hidden="true" className="text-5xl font-bold text-primary-700">C</span>}
+      </div>
+      <div className="absolute inset-x-8 bottom-8 lg:inset-x-12 lg:bottom-12 text-center text-white">
+       <h2 className="text-2xl lg:text-3xl font-bold">{t('Your cafe, connected.')}</h2>
+       <p className="mt-3 text-sm">{t('One workspace for your cafe team. Sign in with your admin or cashier account.')}</p>
+      </div>
      </aside>
-     <form onSubmit={submit} className="min-w-0 p-6 sm:p-8 lg:p-12 space-y-5">
+     <form onSubmit={submit} className="flex min-w-0 flex-col justify-center gap-5 p-6 sm:p-8 lg:p-12">
       <div><p className="text-sm text-gray-500 dark:text-gray-400 mb-1">{t('Welcome back')}</p><h1 className="text-2xl md:text-3xl font-bold text-gray-800 dark:text-gray-100">{t('Sign in')}</h1><p className="text-sm text-gray-500 dark:text-gray-400 mt-2">{t('Enter your account details to continue.')}</p></div>
       <div className="relative">
        <UserIcon aria-hidden="true" className="pointer-events-none absolute left-3 top-3 h-5 w-5 text-gray-400"/>

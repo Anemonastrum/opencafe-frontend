@@ -424,6 +424,7 @@ export const translations = {
  "Show QR code": "Tampilkan kode QR",
  "Sign in": "Masuk",
  "Sign in required": "Harus masuk",
+ "Signed in successfully.": "Berhasil masuk.",
  "Sign out": "Keluar",
  "Signing in…": "Masuk…",
  "Single-line handle or URL, up to 200 characters. Printed below QR on future receipts.": "Nama akun atau URL satu baris, maksimal 200 karakter. Dicetak di bawah QR pada struk berikutnya.",
