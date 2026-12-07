@@ -11,7 +11,7 @@ import {dateTime,downloadBlob,printReceipt,formatMoney} from '../lib/admin';
 import {Card,Field,FormError,ConfirmDialog,Badge,primary,secondary} from './AdminUI';
 
 function Money({amounts}){const {t}=useLanguage();
- return <dl className="space-y-2 text-sm">{[['Captured total','orderTotalAmount'],['Rounding adjustment','roundingAdjustment'],['Payable','amount'],['Cash received','cashReceived'],['Change','changeAmount']].filter(([,key])=>amounts[key]!=null).map(([label,key])=><div key={key} className="flex flex-wrap justify-between gap-3" data-testid={key==='changeAmount'?'payment-change':undefined}><dt>{t(label)}</dt><dd className="font-medium">{t(formatMoney(amounts[key]))}</dd></div>)}</dl>;
+ return <dl className="space-y-2 text-sm">{[['Captured subtotal','subtotalAmount'],['Captured tax','taxAmount'],['Captured total','orderTotalAmount'],['Rounding adjustment','roundingAdjustment'],['Payable','amount'],['Cash received','cashReceived'],['Change','changeAmount']].filter(([,key])=>amounts[key]!=null).map(([label,key])=><div key={key} className="flex flex-wrap justify-between gap-3" data-testid={key==='changeAmount'?'payment-change':undefined}><dt>{t(label)}</dt><dd className="font-medium">{t(formatMoney(amounts[key]))}</dd></div>)}</dl>;
 }
 function Qr({payment}){const {t}=useLanguage();
  const url=safeQrUrl(payment.qrisQrUrl),[failed,setFailed]=useState(false),[local,setLocal]=useState(null);
@@ -41,6 +41,8 @@ export default function CashierCheckout({data,disabled=false,onRefresh}){const {
  try{issue=reviewPaymentHistory(data.history,id,auth.user.id).issue||issue;}catch(e){issue=e.message;}
  issue=saved?.verificationIssue||invalidEvidence||issue;
  const order=reviewed?.order||data.order;
+ // Saved attempts retain old facts; summary uses the current paired order.
+ let payable=null;if(!issue&&data.order.status==='PENDING'&&order.status==='PENDING')try{payable=paymentEstimate(data.order.totalAmount);}catch{}
  useEffect(()=>{if(!issue&&data.order.status==='PENDING'&&order.status!=='PENDING')onRefresh();},[issue,order.status,data.order.status,onRefresh]);
  const payment=reviewed&&!issue
   ? (saved?history.payments.find(p=>p.requestId===saved.intent.requestId):history.payments.find(p=>['PENDING','PAID'].includes(p.status)))
@@ -136,7 +138,7 @@ export default function CashierCheckout({data,disabled=false,onRefresh}){const {
    else{const blob=await load();if(blob)downloadBlob(blob,{filename:`order_${id}_receipt.pdf`,mime:'application/pdf'});}
   }catch(e){report(e,false);}finally{guard.current=false;if(mounted.current){setBusy(false);setReceipt(null);}}
  }
- return <><Card title={t("Checkout")} className="[&>header]:flex-wrap" actions={payment&&<p role="status" className="ml-auto text-right text-sm">{t("Server payment status:")} <Badge tone={completion?'good':'warn'}>{t(payment.status)}</Badge></p>}><div className="space-y-4"><FormError error={error}/>{issue&&<p role="alert">{message(issue)}</p>}
+ return <>{payable&&<Card title={t('Total to pay')}><Money amounts={{subtotalAmount:data.order.subtotalAmount,taxAmount:data.order.taxAmount,...payable}}/></Card>}<Card title={t("Checkout")} className="[&>header]:flex-wrap" actions={payment&&<p role="status" className="ml-auto text-right text-sm">{t("Server payment status:")} <Badge tone={completion?'good':'warn'}>{t(payment.status)}</Badge></p>}><div className="space-y-4"><FormError error={error}/>{issue&&<p role="alert">{message(issue)}</p>}
   {order.status==='CANCELLED'&&!issue&&<div className="space-y-3"><p role="status">{t("Order cancelled. Create a new order from Point Of Sale to continue.")}</p></div>}
   {completion&&<><p role="status">{t("Payment completion verified.")}</p><Money amounts={payment}/><div className="flex flex-wrap gap-3"><button className={primary} disabled={busy} onClick={()=>setReceipt('download')}>{t("Download receipt")}</button><button className={secondary} disabled={busy} title={t("Generate if missing; existing receipt retained.")} onClick={()=>setReceipt('generate')}>{t("Regenerate receipt")}</button><button className={secondary} disabled={busy} onClick={()=>setReceipt('print')}>{t("Print receipt")}</button></div></>}
   {payment&&<>{active&&<button type="button" ref={qrTrigger} className={secondary} onClick={()=>setQr({paymentId:payment.id,open:true})}>{t("Show QR code")}</button>}</>}
