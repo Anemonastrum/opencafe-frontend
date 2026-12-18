@@ -1,3 +1,4 @@
+import {showModalFrom} from '../utils/motion';
 import {useLanguage} from '../context/LanguageContext';
 import {useEffect,useId,useRef,useState} from 'react';
 import toast from 'react-hot-toast';
@@ -27,7 +28,7 @@ function Qr({payment}){const {t}=useLanguage();
 }
 function QrModal({payment,order,onClose,trigger}){const {t}=useLanguage();
  const dialog=useRef(),title=useId();
- useEffect(()=>{const element=dialog.current; element.showModal();return()=>{element.close();if(trigger.current?.isConnected)trigger.current.focus();};},[]);
+ useEffect(()=>{const element=dialog.current; showModalFrom(element,trigger.current);return()=>{element.close();if(trigger.current?.isConnected)trigger.current.focus();};},[]);
  return <dialog ref={dialog} aria-labelledby={title} onCancel={e=>{e.preventDefault();onClose();}} className="modal bg-card-light dark:bg-card-dark text-gray-800 dark:text-gray-100 rounded-xl shadow-xl m-auto w-[calc(100%-2rem)] max-w-lg backdrop:bg-gray-950/60"><header className="modal-header"><h2 id={title} className="text-lg font-semibold">{t("QRIS payment")}</h2></header><div className="modal-content"><p className="text-center text-sm mb-1">{order.orderNumber}</p><p className="text-center text-2xl font-semibold mb-4">{t(formatMoney(payment.amount))}</p><Qr payment={payment}/><p className="text-sm mt-4">{t("Scan with a QRIS-supported app. Payment completes only after server verification.")}</p></div><footer className="modal-footer"><button type="button" className={secondary} onClick={onClose}>{t("Close QR code")}</button></footer></dialog>;
 }
 export default function CashierCheckout({data,disabled=false,onRefresh}){const {t,message,language}=useLanguage();
@@ -90,7 +91,7 @@ export default function CashierCheckout({data,disabled=false,onRefresh}){const {
  }
  async function review(){
   if(guard.current||blocked||inputError)return;
-  guard.current=true;setBusy(true);setError('');
+  const trigger=document.activeElement;guard.current=true;setBusy(true);setError('');
   try{
    const fresh=await pos.readOrder(id);
    if(fresh.blocked||pos.orderChanges[id])throw Error(fresh.blocked||'Resolve order change before payment');
@@ -98,16 +99,16 @@ export default function CashierCheckout({data,disabled=false,onRefresh}){const {
    const preview=paymentEstimate(fresh.order.totalAmount,method==='CASH'?cash:undefined);
    if(method==='QRIS'&&!preview.qrisAllowed)throw Error('QRIS amount must be IDR 1–10000000');
    const intent=pos.preparePayment(id,{method,checkoutVersion:fresh.order.checkoutVersion,...(method==='CASH'?{cashReceived:preview.cashReceived}:{})});
-   if(mounted.current)setConfirmation({intent,amounts:preview});
+   if(mounted.current)setConfirmation({intent,amounts:preview,trigger});
   }catch(e){report(e);}finally{guard.current=false;if(mounted.current)setBusy(false);}
  }
  async function reviewSaved(){
   if(guard.current)return;
-  guard.current=true;setBusy(true);setError('');
+  const trigger=document.activeElement;guard.current=true;setBusy(true);setError('');
   try{
    const fresh=await pos.readOrder(id);
    if(fresh.blocked||fresh.order.checkoutVersion!==saved.intent.checkoutVersion||pos.orderChanges[id])throw Error(fresh.blocked||'Order changed. Review details before paying.');
-   if(mounted.current)setConfirmation({intent:saved.intent,amounts:paymentEstimate(fresh.order.totalAmount,saved.intent.method==='CASH'?saved.intent.cashReceived:undefined)});
+   if(mounted.current)setConfirmation({intent:saved.intent,amounts:paymentEstimate(fresh.order.totalAmount,saved.intent.method==='CASH'?saved.intent.cashReceived:undefined),trigger});
   }catch(e){report(e);}finally{guard.current=false;if(mounted.current)setBusy(false);}
  }
  async function pay(){
@@ -150,7 +151,7 @@ export default function CashierCheckout({data,disabled=false,onRefresh}){const {
   {saved?.status==='uncertain'&&saved.retryAllowed&&<button className={primary} disabled={busy||retryBlocked} onClick={pay}>{t("Retry identical payment")}</button>}
   {order.status==='PENDING'&&saved&&!saved.verificationIssue&&['rejected','failed','expired'].includes(state)&&<button className={secondary} disabled={busy} onClick={discard}>{t("Review new attempt")}</button>}
   {order.status==='PENDING'&&!saved&&!payment&&<><Field label={t("Payment method")}>{fieldId=><select id={fieldId} className="form-select w-full" value={method} disabled={busy||blocked} onChange={e=>setMethod(e.target.value)}><option value="CASH">{t("CASH")}</option><option value="QRIS">QRIS</option></select>}</Field>{method==='CASH'&&<Field label={t("Cash received")} value={cash} inputMode="decimal" disabled={busy||blocked} onChange={e=>setCash(e.target.value)}/>}{amounts&&<Money amounts={amounts}/>}<FormError error={inputError}/><button className={primary} disabled={busy||blocked||!!inputError} onClick={review}>{t("Review payment")}</button></>}
-  {confirmation&&<ConfirmDialog title={t("Confirm payment?")} confirmLabel={t("Confirm payment")} busy={busy} onConfirm={pay} onClose={()=>{if(!busy){pos.discardPaymentIntent(id);setConfirmation(null);}}}><p>{t("Order")} {order.orderNumber} · {t(confirmation.intent.method)}{t(". Confirm the captured total and tender before paying.")}</p><Money amounts={confirmation.amounts}/></ConfirmDialog>}
+  {confirmation&&<ConfirmDialog trigger={confirmation.trigger} title={t("Confirm payment?")} confirmLabel={t("Confirm payment")} busy={busy} onConfirm={pay} onClose={()=>{if(!busy){pos.discardPaymentIntent(id);setConfirmation(null);}}}><p>{t("Order")} {order.orderNumber} · {t(confirmation.intent.method)}{t(". Confirm the captured total and tender before paying.")}</p><Money amounts={confirmation.amounts}/></ConfirmDialog>}
   {receipt&&<ConfirmDialog title={receipt==='print'?t("Print private receipt?"):t("Download private receipt?")} confirmLabel={receipt==='print'?t("Print receipt"):t("Download receipt")} busy={busy} onConfirm={download} onClose={()=>setReceipt(null)}><p>{t("Receipt includes cafe, customer, cashier and transaction details. Use only a trusted device or printer and share only with authorized recipients.")}</p></ConfirmDialog>}
  </div></Card>{active&&qr.open&&qr.paymentId===payment.id&&!confirmation&&<QrModal key={payment.id} payment={payment} order={order} trigger={qrTrigger} onClose={()=>setQr({paymentId:payment.id,open:false})}/>}</>;
 }

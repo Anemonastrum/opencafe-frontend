@@ -86,25 +86,56 @@
   padding: 1.25rem;
 }
 
-/* Template dropdown motion; retain content until its exit fade ends. */
+/* Shared motion: native controls act immediately; only their visuals move. */
+:root { --motion-duration: 250ms; --motion-ease: ease-out; }
+button:not(:disabled):not(.inset-0), a.btn {
+  transition: color var(--motion-duration) var(--motion-ease),
+    background-color var(--motion-duration) var(--motion-ease),
+    border-color var(--motion-duration) var(--motion-ease),
+    box-shadow var(--motion-duration) var(--motion-ease),
+    scale 300ms cubic-bezier(.34,1.56,.64,1);
+  scale: 1;
+}
+button:not(:disabled):not(.inset-0):active, a.btn:active {
+  scale: .96;
+  transition-duration: 200ms;
+  transition-timing-function: ease-out;
+}
+.admin-sidebar { transition-duration: var(--motion-duration); transition-timing-function: var(--motion-ease); }
+
+/* Keep exit presence/inert behavior; origin utilities face each trigger. */
 .notification-panel, .profile-panel, .language-panel {
   opacity: 0;
-  transform: translateY(0);
-  transition: opacity 200ms ease-out;
+  transform: scale(.96);
+  transition: opacity 200ms ease-out, transform 200ms ease-out;
 }
 .notification-panel[data-open="true"], .profile-panel[data-open="true"], .language-panel[data-open="true"] {
   opacity: 1;
-  transition: opacity 200ms ease-out, transform 200ms ease-out;
+  transform: scale(1);
+  transition-duration: var(--motion-duration);
 }
 @starting-style {
   .notification-panel[data-open="true"], .profile-panel[data-open="true"], .language-panel[data-open="true"] {
     opacity: 0;
-    transform: translateY(-0.5rem);
+    transform: scale(.96);
   }
 }
+@keyframes motion-enter {
+  from { opacity: 0; translate: 0 .5rem; }
+  to { opacity: 1; translate: 0 0; }
+}
+.motion-stagger > * {
+  animation: motion-enter var(--motion-duration) var(--motion-ease) backwards;
+  animation-delay: calc(var(--motion-index, 0) * 50ms);
+}
+.modal[open]::backdrop { animation: motion-backdrop var(--motion-duration) var(--motion-ease); }
+@keyframes motion-backdrop { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
-  .notification-panel, .profile-panel, .language-panel,
-  .notification-panel[data-open="true"], .profile-panel[data-open="true"], .language-panel[data-open="true"] { transition: none; }
+  button:not(:disabled):not(.inset-0), a.btn,
+  button:not(:disabled):not(.inset-0):active, a.btn:active { transition: none; scale: none; }
+  .admin-sidebar, .notification-panel, .profile-panel, .language-panel,
+  .notification-panel[data-open="true"], .profile-panel[data-open="true"], .language-panel[data-open="true"] { transition: none; transform: none; }
+  .motion-stagger > *, .modal[open]::backdrop { animation: none; }
 }
 
 @custom-variant dark (&:is(.dark *));

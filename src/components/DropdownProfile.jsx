@@ -26,10 +26,10 @@ export default function DropdownProfile(){const {t,message}=useLanguage();
   <button type="button" aria-label={t("User menu")} aria-expanded={open} aria-controls="profile-menu" className="shrink-0 rounded-md p-1 text-gray-500 hover:text-gray-700 dark:hover:text-gray-200 focus-visible:outline-2 focus-visible:outline-primary-500" onClick={()=>{if(!open)setPresent(true);setOpen(!open);}}><EllipsisHorizontalIcon aria-hidden="true" className="h-5 w-5"/></button>
   <div ref={panel} id="profile-menu" hidden={!present} inert={!open} aria-hidden={!open} data-open={open} className="profile-panel origin-bottom-right absolute right-0 bottom-full z-50 mb-1 w-48 min-w-44 max-w-[calc(100vw-2rem)] overflow-hidden rounded-lg border border-gray-200 bg-white py-1.5 shadow-lg dark:border-gray-700/60 dark:bg-gray-800">
    <div data-profile-identity className="mb-1 border-b border-gray-200 px-3 pt-0.5 pb-2 break-words dark:border-gray-700/60"><div className="font-medium text-gray-800 dark:text-gray-100">{user.username}</div><div className="text-xs italic text-gray-500 dark:text-gray-400">{t(user.role)}</div></div>
-   <ul>
+   <ul className="motion-stagger">
     <li><Link to="/profile" onClick={()=>setOpen(false)} className={action}>{t("My profile")}</Link></li>
-    <li><Link to="/change-password" onClick={()=>setOpen(false)} className={action}>{t("Change password")}</Link></li>
-    <li><button type="button" className={action} onClick={()=>logout().catch(e=>toast.error(message(e)))}>{t("Sign out")}</button></li>
+    <li style={{'--motion-index':1}}><Link to="/change-password" onClick={()=>setOpen(false)} className={action}>{t("Change password")}</Link></li>
+    <li style={{'--motion-index':2}}><button type="button" className={action} onClick={()=>logout().catch(e=>toast.error(message(e)))}>{t("Sign out")}</button></li>
    </ul>
   </div>
  </div>;
